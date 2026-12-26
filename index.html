@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><title>ẢnhLab AI Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#101216;--panel:#1a1e25;--line:#303743;--muted:#9da8b7;--accent:#b9a0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f6fa;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(22px + env(safe-area-inset-bottom))}
+header{padding:20px 4px 14px}h1{margin:0;font-size:25px;letter-spacing:-.6px}header p{color:var(--muted);margin:7px 0 0;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.tabs{display:flex;gap:8px}.tabs button{flex:1}.btn,button{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#242a34;color:#fff;font-weight:600;font-size:14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#17121f}button:disabled{opacity:.45}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;background:#11151b;color:white;padding:12px;font:inherit}textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:9px}.row>*{flex:1}.preview{width:100%;max-height:48vh;object-fit:contain;background:#0a0c0f;border-radius:12px;display:block;margin-top:10px}.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.status{padding:10px;border-radius:10px;background:#121821;color:#cbd5e1;font-size:12px;line-height:1.5;white-space:pre-wrap}
+.range{display:flex;align-items:center;gap:10px}.range input{padding:0}.range span{min-width:38px;text-align:right}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style></head>
+<body>
+<header><h1>ẢnhLab <span style="color:var(--accent)">AI</span> Studio</h1><p>Hybrid photo lab · Ưu tiên iPhone · xử lý riêng tư</p></header>
+<section class="card">
+ <div class="tabs"><button id="offlineTab" class="primary">Offline</button><button id="onlineTab">Online AI</button></div>
+ <p class="small" id="modeHint">Offline: công cụ ảnh cơ bản hoạt động trên máy. AI tạo sinh cục bộ là thử nghiệm WebGPU và cần tải mô hình lớn.</p>
+</section>
+<section class="card">
+ <label for="file">Chọn ảnh từ iPhone</label><input id="file" type="file" accept="image/*">
+ <img id="preview" class="preview hidden" alt="Ảnh xem trước">
+ <div class="row" style="margin-top:10px"><button id="download" disabled>Xuất PNG</button><button id="reset" disabled>Đặt lại ảnh</button></div>
+</section>
+<section class="card" id="basic">
+ <b>Chỉnh sửa cơ bản – chạy offline</b>
+ <div class="range"><label for="brightness">Độ sáng</label><input id="brightness" type="range" min="50" max="160" value="100"><span id="brightnessVal">100</span></div>
+ <div class="range"><label for="contrast">Tương phản</label><input id="contrast" type="range" min="50" max="160" value="100"><span id="contrastVal">100</span></div>
+ <div class="range"><label for="saturation">Bão hòa</label><input id="saturation" type="range" min="0" max="200" value="100"><span id="saturationVal">100</span></div>
+ <div class="grid" style="margin-top:12px"><button id="rotate">Xoay 90°</button><button id="flip">Lật ngang</button></div>
+</section>
+<section class="card" id="localAI">
+ <b>AI cục bộ thử nghiệm (WebGPU)</b>
+ <p class="small">Mô hình Qwen Image Edit Turbo được công bố ở mức tải khoảng 9,3 GB. Đây là tải rất lớn đối với iPhone; Safari/WebGPU có thể không tương thích hoặc thiếu bộ nhớ. Chỉ thử khi thiết bị báo hỗ trợ.</p>
+ <button id="checkGPU" style="width:100%">Kiểm tra WebGPU</button>
+ <button id="loadLocal" class="primary" style="width:100%;margin-top:8px" disabled>Tải mô hình AI chỉnh sửa (9,3 GB)</button>
+ <label for="prompt">Mô tả chỉnh sửa</label><textarea id="prompt" placeholder="Ví dụ: cân bằng ánh sáng studio, giữ nguyên danh tính và bố cục, làm màu ảnh tự nhiên..."></textarea>
+ <button id="runLocal" style="width:100%;margin-top:8px" disabled>Chỉnh sửa bằng AI cục bộ</button>
+</section>
+<section class="card hidden" id="onlineAI">
+ <b>AI Online – kết nối máy chủ của bạn</b>
+ <p class="small">Website không tự có máy chủ AI. Nhập URL API của máy chủ tương thích mà bạn quản lý. Ảnh sẽ được gửi tới máy chủ khi bạn nhấn nút xử lý.</p>
+ <label for="endpoint">API endpoint (POST)</label><input id="endpoint" type="url" placeholder="https://your-server.example.com/edit">
+ <label for="onlinePrompt">Mô tả chỉnh sửa</label><textarea id="onlinePrompt" placeholder="Mô tả kết quả bạn muốn..."></textarea>
+ <label style="display:flex;gap:8px;align-items:center"><input id="consent" type="checkbox" style="width:auto"> Tôi đồng ý gửi ảnh đang chọn tới máy chủ này.</label>
+ <button id="runOnline" class="primary" style="width:100%;margin-top:8px">Gửi ảnh để AI chỉnh sửa</button>
+ <p class="small">API cần nhận JSON: <code>{ "image": "data:image/jpeg;base64,...", "prompt": "..." }</code> và trả JSON: <code>{ "image": "data:image/png;base64,..." }</code>. Không có endpoint mặc định hoặc dịch vụ miễn phí được bảo đảm.</p>
+</section>
+<div class="card"><div id="status" class="status">Sẵn sàng. Chọn ảnh để bắt đầu.</div></div>
+<canvas id="canvas" class="hidden"></canvas>
+<script type="module">
+const $=id=>document.getElementById(id);
+let original=null, img=null, rotation=0, flipped=false, pipe=null, mode='offline';
+const canvas=$('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+function say(s){$('status').textContent=s}
+function setMode(m){mode=m;$('offlineTab').classList.toggle('primary',m==='offline');$('onlineTab').classList.toggle('primary',m==='online');$('basic').classList.toggle('hidden',m!=='offline');$('localAI').classList.toggle('hidden',m!=='offline');$('onlineAI').classList.toggle('hidden',m!=='online');$('modeHint').textContent=m==='offline'?'Offline: công cụ ảnh cơ bản chạy trên máy. AI tạo sinh cục bộ là thử nghiệm WebGPU và cần tải mô hình lớn.':'Online: ảnh chỉ được gửi khi bạn chủ động xác nhận và nhấn xử lý.'}
+$('offlineTab').onclick=()=>setMode('offline');$('onlineTab').onclick=()=>setMode('online');
+function draw(){if(!img)return;let w=img.naturalWidth,h=img.naturalHeight;if(rotation%180){[w,h]=[h,w]}canvas.width=w;canvas.height=h;ctx.save();ctx.translate(w/2,h/2);ctx.rotate(rotation*Math.PI/180);ctx.scale(flipped?-1:1,1);ctx.filter=`brightness(${$('brightness').value}%) contrast(${$('contrast').value}%) saturate(${$('saturation').value}%)`;ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);ctx.restore();$('preview').src=canvas.toDataURL('image/jpeg',.9);$('preview').classList.remove('hidden');$('download').disabled=false;$('reset').disabled=false}
+$('file').onchange=e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f);img=new Image();img.onload=()=>{original=f;rotation=0;flipped=false;['brightness','contrast','saturation'].forEach(k=>$(k).value=100);draw();say(`Đã tải ảnh: ${img.naturalWidth} × ${img.naturalHeight}. Ảnh gốc vẫn nằm trên thiết bị.`)};img.src=u};
+['brightness','contrast','saturation'].forEach(k=>$(k).oninput=()=>{$(k+'Val').textContent=$(k).value;draw()});
+$('rotate').onclick=()=>{rotation=(rotation+90)%360;draw()};$('flip').onclick=()=>{flipped=!flipped;draw()};
+$('reset').onclick=()=>{if(!original)return;let u=URL.createObjectURL(original);img=new Image();img.onload=()=>{rotation=0;flipped=false;['brightness','contrast','saturation'].forEach(k=>$(k).value=100);draw()};img.src=u};
+$('download').onclick=()=>{canvas.toBlob(b=>{let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='anh-lab-edited.png';a.click();URL.revokeObjectURL(a.href)},'image/png')};
+$('checkGPU').onclick=()=>{const ok=!!navigator.gpu;say(ok?'Trình duyệt có navigator.gpu. Đây mới là kiểm tra ban đầu; cần kiểm tra khả năng chạy mô hình cụ thể trước khi tải.':'Không phát hiện WebGPU trong trình duyệt hiện tại. Hãy dùng Safari mới nhất hoặc trình duyệt tương thích; nếu vẫn không có, AI cục bộ không chạy được.') ;$('loadLocal').disabled=!ok};
+$('loadLocal').onclick=async()=>{try{say('Đang kiểm tra mô hình và tải thư viện AI. Không đóng tab.');const {QwenImage21Pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/diffusers@0.0.1-preview.1/+esm');const id='unsloth/Qwen-Image-2.1-Turbo-GGUF';pipe=await QwenImage21Pipeline.from_pretrained(id);$('runLocal').disabled=false;say('Đã tải pipeline. Lưu ý: model có thể không đủ bộ nhớ hoặc không tương thích iPhone.')}catch(e){say('Không tải được mô hình AI: '+e.message+'\\nCó thể do Safari/WebGPU, bộ nhớ thiết bị hoặc phiên bản preview. Công cụ offline cơ bản vẫn hoạt động.')}};
+$('runLocal').onclick=async()=>{if(!pipe||!img)return;try{say('AI đang xử lý ảnh...');const {images}=await pipe({prompt:$('prompt').value,image:img});const blob=await images[0].toBlob();const url=URL.createObjectURL(blob);img=new Image();img.onload=()=>{rotation=0;flipped=false;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.filter='none';ctx.drawImage(img,0,0);$('preview').src=url;say('AI đã trả về ảnh. Bạn có thể xuất PNG.')};img.src=url}catch(e){say('AI xử lý thất bại: '+e.message)}};
+$('runOnline').onclick=async()=>{if(!img){say('Hãy chọn ảnh trước.');return}const endpoint=$('endpoint').value.trim();if(!endpoint){say('Bạn cần nhập API endpoint của máy chủ AI.');return}if(!$('consent').checked){say('Vui lòng xác nhận đồng ý gửi ảnh lên máy chủ.');return}try{say('Đang gửi ảnh tới máy chủ AI...');const data=canvas.toDataURL('image/jpeg',.92);const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:data,prompt:$('onlinePrompt').value})});if(!r.ok)throw new Error('HTTP '+r.status);const out=await r.json();if(!out.image)throw new Error('API không trả trường image');const url=out.image.startsWith('data:')?out.image:'data:image/png;base64,'+out.image;img=new Image();img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.filter='none';ctx.drawImage(img,0,0);$('preview').src=url;say('Đã nhận ảnh chỉnh sửa từ máy chủ. Bạn có thể xuất PNG.')};img.src=url}catch(e){say('Không kết nối được API: '+e.message+'\\nKiểm tra endpoint, HTTPS, CORS và định dạng JSON.')}}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
